@@ -935,7 +935,7 @@ function viewBoot(){
       '<label class="lbl">'+T("hub_code_lbl")+'</label><input type="text" id="lgCode" autocomplete="current-password" autocapitalize="characters" placeholder="ABC-123" style="letter-spacing:2px;font-weight:700">';
     else h+='<p class="mute" style="margin:6px 0 12px">'+T("lg_intro")+'</p>'+
       '<label class="lbl">'+T("lg_id")+'</label><input type="text" id="lgId" autocomplete="username" inputmode="email" placeholder="jmeno@email.cz / +420 …">'+
-      '<label class="lbl">'+T("lg_code")+'</label><input type="text" id="lgCode" autocomplete="current-password" autocapitalize="characters" placeholder="XXXX-XXXX" style="letter-spacing:2px;font-weight:700">';
+      '<label class="lbl">'+T("lg_code")+'</label><input type="text" id="lgCode" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX" style="letter-spacing:2px;font-weight:700">';
     h+=''+
       (loginErr?'<p class="warn">'+esc(loginErr)+'</p>':'')+
       '<button class="pri" style="width:100%;margin-top:12px" data-act="login" '+(loginBusy?"disabled":"")+'>'+T(loginBusy?"loading":"lg_btn")+'</button>'+
@@ -958,13 +958,15 @@ function doLogin(){
       .catch(function(e){loginBusy=false;loginErr=e.message||String(e);render()});
     return;
   }
-  var id=($("#lgId").value||"").trim(),code=normCode($("#lgCode").value);
+  var raw=($("#lgCode").value||"").trim(),id=($("#lgId").value||"").trim(),code=normCode(raw);
   if(!id||!code){loginErr=T("lg_fill");render();return}
   loginBusy=true;loginErr="";render();
   var getEmail=id.indexOf("@")>=0?Promise.resolve(id):sb.rpc("login_email",{ident:id}).then(function(r){return r.data||null});
   getEmail.then(function(email){
     if(!email)throw new Error(T("lg_unknown"));
-    return sb.auth.signInWithPassword({email:email,password:code});
+    // a code from the app (XXXX-XXXX, any case/spaces) or a password typed exactly as set in Supabase
+    return sb.auth.signInWithPassword({email:email,password:raw}).then(function(r){
+      return (r.error&&code!==raw)?sb.auth.signInWithPassword({email:email,password:code}):r});
   }).then(function(r){
     loginBusy=false;
     if(r.error)throw new Error(T("lg_wrong"));
