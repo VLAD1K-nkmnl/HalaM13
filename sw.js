@@ -1,6 +1,6 @@
 // Service worker: works offline, shows push notifications.
 // After every update of the app change the number below (v1 → v2 …).
-const CACHE = "hala-m13-v5";
+const CACHE = "hala-m13-v7";
 const SHELL = ["./", "index.html", "app.js", "i18n.js", "config.js", "manifest.webmanifest", "icon-192.png"];
 
 self.addEventListener("install", (e) => {
