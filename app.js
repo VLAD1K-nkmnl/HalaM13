@@ -1032,7 +1032,7 @@ function loadHub(){
 }
 function renderHub(){
   var h='<header><h1><span>Hala M13</span><span class="row" style="gap:6px"><span id="status"></span><button class="langbtn" data-act="lang">🌐 '+LANG.toUpperCase()+'</button><button class="langbtn" data-act="logout" title="'+T("logout")+'">⎋</button></span></h1>'+
-    '<div class="whoami">'+esc(PROFILE.name)+' · '+roleName(GROLE)+'</div></header><main>'+viewInstall()+viewHub()+'</main>'+viewSheet()+'<div id="toast" class="toast"></div>';
+    '<div class="whoami">'+esc(PROFILE.name)+' · '+roleName(GROLE)+' <span style="opacity:.6">· v8</span></div></header><main>'+viewInstall()+viewHub()+'</main>'+viewSheet()+'<div id="toast" class="toast"></div>';
   var y=window.scrollY;document.getElementById("app").innerHTML=h;window.scrollTo(0,y);
 }
 function viewNewCode(){
@@ -1221,16 +1221,18 @@ function callAdmin(body){
   var to=new Promise(function(_,rej){setTimeout(function(){rej(new Error("fn_timeout"))},30000)});
   var call=sb.functions.invoke("admin-users",{body:body}).then(function(r){
     if(r.error){
-      var ctx=r.error.context;
-      if(ctx&&ctx.json)return ctx.json().then(function(j){throw new Error(j.error||r.error.message)},function(){throw new Error(r.error.message)});
-      throw new Error(r.error.message);
+      var ctx=r.error.context,st=ctx&&ctx.status?ctx.status:0;
+      function bad(msg){var e=new Error(msg);e.status=st;throw e}
+      if(ctx&&ctx.text)return ctx.text().then(function(tx){var j=null;try{j=JSON.parse(tx)}catch(x){}bad((j&&(j.error||j.message||j.msg))||tx||r.error.message)},function(){bad(r.error.message)});
+      bad(r.error.message);
     }
     return r.data;
   });
-  return Promise.race([call,to]).catch(function(e){var m=String((e&&e.message)||e||"");
-    if(/fn_timeout|Failed to send|Failed to fetch|NetworkError|not found|NOT_FOUND|Load failed/i.test(m))m=T("err_fn_missing")+" ("+m+")";
-    else if(/not_logged_in|Invalid JWT|401/i.test(m))m=T("err_fn_auth")+" ("+m+")";
+  return Promise.race([call,to]).catch(function(e){var m=String((e&&e.message)||e||""),st=(e&&e.status)||0;
+    if(st===404||/fn_timeout|Failed to send|Failed to fetch|NetworkError|Load failed/i.test(m))m=T("err_fn_missing")+" ("+(st?"HTTP "+st+": ":"")+m+")";
+    else if(st===401||/not_logged_in|Invalid JWT/i.test(m))m=T("err_fn_auth")+" ("+m+")";
     else if(T("err_"+m)!=="err_"+m)m=T("err_"+m);
+    else if(st>=500||!st)m=T("err_fn_server")+": "+m+(st?" (HTTP "+st+")":"");
     HUBERR=m;try{render()}catch(x){}throw new Error(m)});
 }
 var CTS=null;

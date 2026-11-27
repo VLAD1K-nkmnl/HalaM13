@@ -1,6 +1,6 @@
 // Service worker: works offline, shows push notifications.
 // After every update of the app change the number below (v1 → v2 …).
-const CACHE = "hala-m13-v7";
+const CACHE = "hala-m13-v8";
 const SHELL = ["./", "index.html", "app.js", "i18n.js", "config.js", "manifest.webmanifest", "icon-192.png"];
 
 self.addEventListener("install", (e) => {
@@ -14,7 +14,7 @@ self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request).then((r) => {
+    (e.request.mode === "navigate" ? fetch(e.request) : fetch(e.request.url, { cache: "no-cache" })).then((r) => {
       const copy = r.clone();
       caches.open(CACHE).then((c) => c.put(e.request, copy));
       return r;
